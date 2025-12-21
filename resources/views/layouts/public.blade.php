@@ -2,12 +2,19 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="theme-color" content="#F59E0B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <title>@yield('title', 'Réservation') - Barber Shop</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Premium Design System CSS -->
+    <link rel="stylesheet" href="{{ asset('css/premium-design.css') }}">
 
     <!-- Configuration Tailwind personnalisée -->
     <script>
@@ -15,10 +22,23 @@
             theme: {
                 extend: {
                     colors: {
-                        primary: '#3B82F6',
+                        primary: {
+                            DEFAULT: '#0F172A',
+                            light: '#334155',
+                            dark: '#020617',
+                        },
+                        accent: {
+                            DEFAULT: '#F59E0B',
+                            light: '#FCD34D',
+                            dark: '#D97706',
+                        },
                         success: '#10B981',
                         danger: '#EF4444',
-                    }
+                    },
+                    fontFamily: {
+                        display: ['Playfair Display', 'serif'],
+                        body: ['Inter', 'sans-serif'],
+                    },
                 }
             }
         }
@@ -26,89 +46,138 @@
 
     <style>
         [x-cloak] { display: none !important; }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen flex flex-col">
-    <!-- Header / Navigation -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
+<body class="bg-gray-50 min-h-screen flex flex-col font-body pb-20 md:pb-0">
+    <!-- Header Desktop Only -->
+    <header class="hidden md:block bg-white/80 backdrop-blur-lg border-b border-gray-200 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
+            <div class="flex justify-between items-center h-20">
                 <!-- Logo / Titre -->
                 <div class="flex items-center">
-                    <a href="{{ route('home') }}" class="text-xl font-bold text-gray-900 hover:text-primary transition">
-                        Barber Shop
+                    <a href="{{ route('home') }}" class="flex items-center gap-3 group">
+                        <div class="w-10 h-10 bg-gradient-to-br from-accent to-accent-dark rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-accent transition">
+                            <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-display text-2xl font-bold text-primary group-hover:text-accent transition">
+                            Barber Shop
+                        </span>
                     </a>
                 </div>
 
-                <!-- Navigation publique -->
-                <nav class="hidden sm:flex space-x-6">
+                <!-- Navigation Desktop -->
+                <nav class="flex items-center gap-2">
                     <a href="{{ route('home') }}"
-                       class="text-gray-700 hover:text-primary transition {{ request()->routeIs('home') ? 'font-semibold text-primary' : '' }}">
+                       class="px-6 py-3 rounded-xl font-semibold transition {{ request()->routeIs('home') ? 'bg-accent text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                         Accueil
                     </a>
                     <a href="{{ route('booking.availabilities') }}"
-                       class="text-gray-700 hover:text-primary transition {{ request()->routeIs('booking.*') ? 'font-semibold text-primary' : '' }}">
+                       class="px-6 py-3 rounded-xl font-semibold transition {{ request()->routeIs('booking.*') ? 'bg-accent text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                         Réserver
                     </a>
                 </nav>
-
-                <!-- Mobile Menu Button -->
-                <button onclick="toggleMobileMenu()" class="sm:hidden p-2 rounded-md text-gray-700 hover:bg-gray-100">
-                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Mobile Menu -->
-        <div id="mobileMenu" class="hidden sm:hidden border-t border-gray-200 bg-white">
-            <div class="px-4 py-3 space-y-2">
-                <a href="{{ route('home') }}"
-                   class="block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-100 {{ request()->routeIs('home') ? 'bg-gray-100 font-semibold' : '' }}">
-                    Accueil
-                </a>
-                <a href="{{ route('booking.availabilities') }}"
-                   class="block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-100 {{ request()->routeIs('booking.*') ? 'bg-gray-100 font-semibold' : '' }}">
-                    Réserver
-                </a>
             </div>
         </div>
     </header>
 
-    <!-- Flash Messages -->
+    <!-- Mobile Header (Simple Logo) -->
+    <header class="md:hidden bg-white/80 backdrop-blur-lg border-b border-gray-200 sticky top-0 z-40">
+        <div class="px-4 py-4">
+            <a href="{{ route('home') }}" class="flex items-center justify-center gap-2">
+                <div class="w-8 h-8 bg-gradient-to-br from-accent to-accent-dark rounded-lg flex items-center justify-center">
+                    <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <span class="font-display text-xl font-bold text-primary">
+                    Barber Shop
+                </span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Flash Messages Premium -->
     @if(session('success') || session('error') || session('warning'))
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <div class="fixed top-24 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4 animate-slide-in-bottom">
         @if(session('success'))
-        <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg flex items-start">
-            <svg class="h-5 w-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
-            </svg>
-            <div class="flex-1">
-                <p class="font-medium">{{ session('success') }}</p>
+        <div class="flash-message bg-white shadow-2xl rounded-2xl p-4 border-l-4 border-success flex items-start gap-3 mb-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-success/10 rounded-xl flex items-center justify-center">
+                <svg class="h-6 w-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
             </div>
+            <div class="flex-1">
+                <p class="font-semibold text-gray-900">Succès</p>
+                <p class="text-sm text-gray-600 mt-1">{{ session('success') }}</p>
+            </div>
+            <button onclick="this.closest('.flash-message').remove()" class="text-gray-400 hover:text-gray-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
         @endif
 
         @if(session('error'))
-        <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg flex items-start">
-            <svg class="h-5 w-5 text-red-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
-            </svg>
-            <div class="flex-1">
-                <p class="font-medium">{{ session('error') }}</p>
+        <div class="flash-message bg-white shadow-2xl rounded-2xl p-4 border-l-4 border-danger flex items-start gap-3 mb-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center">
+                <svg class="h-6 w-6 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
             </div>
+            <div class="flex-1">
+                <p class="font-semibold text-gray-900">Erreur</p>
+                <p class="text-sm text-gray-600 mt-1">{{ session('error') }}</p>
+            </div>
+            <button onclick="this.closest('.flash-message').remove()" class="text-gray-400 hover:text-gray-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
         @endif
 
         @if(session('warning'))
-        <div class="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-lg flex items-start">
-            <svg class="h-5 w-5 text-yellow-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-            </svg>
-            <div class="flex-1">
-                <p class="font-medium">{{ session('warning') }}</p>
+        <div class="flash-message bg-white shadow-2xl rounded-2xl p-4 border-l-4 border-yellow-500 flex items-start gap-3 mb-3">
+            <div class="flex-shrink-0 w-10 h-10 bg-yellow-50 rounded-xl flex items-center justify-center">
+                <svg class="h-6 w-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                </svg>
             </div>
+            <div class="flex-1">
+                <p class="font-semibold text-gray-900">Attention</p>
+                <p class="text-sm text-gray-600 mt-1">{{ session('warning') }}</p>
+            </div>
+            <button onclick="this.closest('.flash-message').remove()" class="text-gray-400 hover:text-gray-600">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
         @endif
     </div>
@@ -119,32 +188,123 @@
         @yield('content')
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-gray-200 mt-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="text-center text-sm text-gray-600">
+    <!-- Footer Desktop -->
+    <footer class="hidden md:block bg-white border-t border-gray-200 mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                <!-- Logo & Description -->
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient-to-br from-accent to-accent-dark rounded-xl flex items-center justify-center">
+                            <svg class="h-6 w-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-display text-xl font-bold text-primary">Barber Shop</span>
+                    </div>
+                    <p class="text-sm text-gray-600">
+                        Votre salon de coiffure professionnel. Réservez en ligne en quelques clics.
+                    </p>
+                </div>
+
+                <!-- Navigation -->
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-4">Navigation</h3>
+                    <ul class="space-y-2">
+                        <li><a href="{{ route('home') }}" class="text-sm text-gray-600 hover:text-accent transition">Accueil</a></li>
+                        <li><a href="{{ route('booking.availabilities') }}" class="text-sm text-gray-600 hover:text-accent transition">Réserver</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact -->
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-4">Contact</h3>
+                    <ul class="space-y-2 text-sm text-gray-600">
+                        <li>Créneaux de 45 minutes</li>
+                        <li>Réservation en ligne 24/7</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-gray-200 text-center text-sm text-gray-600">
                 <p>&copy; {{ date('Y') }} Barber Shop. Tous droits réservés.</p>
-                <p class="mt-1">Système de réservation en ligne - Créneaux de 45 minutes</p>
             </div>
         </div>
     </footer>
 
+    <!-- Bottom Navigation Mobile (Fixe) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg border-t border-gray-200 safe-area-inset-bottom z-50">
+        <div class="flex justify-around items-center h-16 px-4">
+            <!-- Home -->
+            <a href="{{ route('home') }}" class="flex flex-col items-center justify-center flex-1 space-y-1 group {{ request()->routeIs('home') ? 'active' : '' }}">
+                <div class="p-2 rounded-xl {{ request()->routeIs('home') ? 'bg-accent/10' : '' }} transition">
+                    <svg class="h-6 w-6 {{ request()->routeIs('home') ? 'text-accent' : 'text-gray-500' }} group-hover:text-accent transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium {{ request()->routeIs('home') ? 'text-accent' : 'text-gray-600' }}">Accueil</span>
+            </a>
+
+            <!-- Réserver (CTA Principal - Surélevé) -->
+            <a href="{{ route('booking.availabilities') }}" class="flex flex-col items-center justify-center flex-1 -mt-8">
+                <div class="bg-gradient-to-tr from-accent to-accent-dark rounded-2xl p-4 shadow-2xl shadow-accent/50 hover:shadow-accent/70 transition hover:scale-105 active:scale-95">
+                    <svg class="h-7 w-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-semibold text-accent mt-2">Réserver</span>
+            </a>
+
+            <!-- Info/Help -->
+            <a href="#" class="flex flex-col items-center justify-center flex-1 space-y-1 group">
+                <div class="p-2 rounded-xl transition">
+                    <svg class="h-6 w-6 text-gray-500 group-hover:text-accent transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium text-gray-600 group-hover:text-accent">Info</span>
+            </a>
+        </div>
+    </nav>
+
     <!-- Scripts -->
     <script>
-        function toggleMobileMenu() {
-            const menu = document.getElementById('mobileMenu');
-            menu.classList.toggle('hidden');
-        }
-
         // Auto-hide flash messages after 5 seconds
         setTimeout(() => {
-            const alerts = document.querySelectorAll('[class*="bg-green-50"], [class*="bg-red-50"], [class*="bg-yellow-50"]');
-            alerts.forEach(alert => {
-                alert.style.transition = 'opacity 0.5s';
-                alert.style.opacity = '0';
-                setTimeout(() => alert.remove(), 500);
+            const messages = document.querySelectorAll('.flash-message');
+            messages.forEach(msg => {
+                msg.style.transition = 'opacity 0.5s, transform 0.5s';
+                msg.style.opacity = '0';
+                msg.style.transform = 'translateY(-20px)';
+                setTimeout(() => msg.remove(), 500);
             });
         }, 5000);
+
+        // Haptic feedback on mobile buttons (if supported)
+        if ('vibrate' in navigator) {
+            document.querySelectorAll('button, a.btn, .btn-primary, .btn-secondary, nav a').forEach(el => {
+                el.addEventListener('click', () => {
+                    navigator.vibrate(10); // Subtle 10ms vibration
+                });
+            });
+        }
+
+        // Smooth scroll polyfill for older browsers
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (href !== '#') {
+                    e.preventDefault();
+                    const target = document.querySelector(href);
+                    if (target) {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }
+                }
+            });
+        });
     </script>
 
     @stack('scripts')
