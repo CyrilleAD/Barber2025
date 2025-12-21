@@ -174,10 +174,10 @@
         <a href="{{ route('admin.availabilities.index') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-4 rounded-lg shadow text-center font-medium">
             Gérer les disponibilités
         </a>
-        <a href="#" class="bg-green-600 hover:bg-green-700 text-white px-6 py-4 rounded-lg shadow text-center font-medium">
+        <a href="{{ route('admin.reservations.index') }}" class="bg-green-600 hover:bg-green-700 text-white px-6 py-4 rounded-lg shadow text-center font-medium">
             Voir les réservations
         </a>
-        <a href="#" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-4 rounded-lg shadow text-center font-medium">
+        <a href="{{ route('admin.clients.index') }}" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-4 rounded-lg shadow text-center font-medium">
             Liste des clients
         </a>
     </div>

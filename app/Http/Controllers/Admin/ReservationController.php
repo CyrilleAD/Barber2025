@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Reservation;
+use Illuminate\Http\Request;
+
+/**
+ * Contrôleur admin pour la gestion des réservations
+ */
+class ReservationController extends Controller
+{
+    /**
+     * Liste de toutes les réservations
+     */
+    public function index(Request $request)
+    {
+        $query = Reservation::with(['user', 'availability']);
+
+        // Filtres
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('date')) {
+            $query->whereHas('availability', function ($q) use ($request) {
+                $q->where('date', $request->date);
+            });
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->whereHas('user', function ($q) use ($search) {
+                $q->where('full_name', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        // Tri par date décroissante (les plus récents en premier)
+        $query->join('availabilities', 'reservations.availability_id', '=', 'availabilities.id')
+              ->orderBy('availabilities.date', 'desc')
+              ->orderBy('availabilities.start_time', 'desc')
+              ->select('reservations.*');
+
+        $reservations = $query->paginate(15);
+
+        return view('admin.reservations.index', compact('reservations'));
+    }
+
+    /**
+     * Afficher les détails d'une réservation
+     */
+    public function show(Reservation $reservation)
+    {
+        $reservation->load(['user', 'availability']);
+        return view('admin.reservations.show', compact('reservation'));
+    }
+
+    /**
+     * Confirmer une réservation
+     */
+    public function confirm(Reservation $reservation)
+    {
+        if ($reservation->status === 'confirmed') {
+            return redirect()
+                ->back()
+                ->with('warning', 'Cette réservation est déjà confirmée.');
+        }
+
+        if ($reservation->status === 'cancelled') {
+            return redirect()
+                ->back()
+                ->with('error', 'Impossible de confirmer une réservation annulée.');
+        }
+
+        $reservation->update(['status' => 'confirmed']);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Réservation confirmée avec succès.');
+    }
+
+    /**
+     * Annuler une réservation
+     */
+    public function cancel(Reservation $reservation)
+    {
+        if ($reservation->status === 'cancelled') {
+            return redirect()
+                ->back()
+                ->with('warning', 'Cette réservation est déjà annulée.');
+        }
+
+        // Annuler la réservation
+        $reservation->update(['status' => 'cancelled']);
+
+        // Libérer le créneau
+        $reservation->availability->update(['is_booked' => false]);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Réservation annulée et créneau libéré.');
+    }
+
+    /**
+     * Supprimer une réservation
+     */
+    public function destroy(Reservation $reservation)
+    {
+        // Libérer le créneau si la réservation n'était pas annulée
+        if ($reservation->status !== 'cancelled') {
+            $reservation->availability->update(['is_booked' => false]);
+        }
+
+        $reservation->delete();
+
+        return redirect()
+            ->route('admin.reservations.index')
+            ->with('success', 'Réservation supprimée avec succès.');
+    }
+}

@@ -42,6 +42,18 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     // Gestion des disponibilités (CRUD complet)
     Route::resource('availabilities', \App\Http\Controllers\Admin\AvailabilityController::class);
 
+    // Gestion des réservations
+    Route::get('reservations', [\App\Http\Controllers\Admin\ReservationController::class, 'index'])->name('reservations.index');
+    Route::get('reservations/{reservation}', [\App\Http\Controllers\Admin\ReservationController::class, 'show'])->name('reservations.show');
+    Route::post('reservations/{reservation}/confirm', [\App\Http\Controllers\Admin\ReservationController::class, 'confirm'])->name('reservations.confirm');
+    Route::post('reservations/{reservation}/cancel', [\App\Http\Controllers\Admin\ReservationController::class, 'cancel'])->name('reservations.cancel');
+    Route::delete('reservations/{reservation}', [\App\Http\Controllers\Admin\ReservationController::class, 'destroy'])->name('reservations.destroy');
+
+    // Gestion des clients
+    Route::get('clients', [\App\Http\Controllers\Admin\ClientController::class, 'index'])->name('clients.index');
+    Route::get('clients/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'show'])->name('clients.show');
+    Route::delete('clients/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'destroy'])->name('clients.destroy');
+
     // Logout
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 });
