@@ -8,6 +8,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+
+    <!-- iOS Icons -->
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icons/icon-192x192.png') }}">
+    <link rel="apple-touch-icon" sizes="152x152" href="{{ asset('images/icons/icon-152x152.png') }}">
+    <link rel="apple-touch-icon" sizes="120x120" href="{{ asset('images/icons/icon-128x128.png') }}">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/icons/icon-72x72.png') }}">
+
     <title>@yield('title', 'Réservation') - Barber Shop</title>
 
     <!-- Tailwind CSS CDN -->
@@ -317,6 +328,12 @@
     <!-- Page Transitions -->
     <script src="{{ asset('js/page-transitions.js') }}"></script>
 
+    <!-- Dark Mode Toggle -->
+    <script src="{{ asset('js/dark-mode.js') }}"></script>
+
+    <!-- Performance Optimizations -->
+    <script src="{{ asset('js/performance-optimizations.js') }}"></script>
+
     <!-- Convertir les flash messages en toasts -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -336,6 +353,141 @@
                 toast.info('{{ session('info') }}', 4000);
             @endif
         });
+    </script>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        // Enregistrer le Service Worker pour le mode PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('✅ Service Worker enregistré avec succès:', registration.scope);
+
+                        // Vérifier les mises à jour toutes les heures
+                        setInterval(() => {
+                            registration.update();
+                        }, 3600000);
+
+                        // Écouter les mises à jour du SW
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    // Nouvelle version disponible
+                                    if (window.toast) {
+                                        const notification = toast.info(
+                                            'Une nouvelle version est disponible. Rafraîchir pour mettre à jour.',
+                                            0 // Pas d'auto-dismiss
+                                        );
+
+                                        // Ajouter un bouton de rafraîchissement
+                                        if (notification) {
+                                            setTimeout(() => {
+                                                const refreshBtn = document.createElement('button');
+                                                refreshBtn.textContent = 'Rafraîchir';
+                                                refreshBtn.style.cssText = `
+                                                    margin-top: 0.5rem;
+                                                    padding: 0.5rem 1rem;
+                                                    background: white;
+                                                    color: #0F172A;
+                                                    border: none;
+                                                    border-radius: 8px;
+                                                    font-weight: 600;
+                                                    cursor: pointer;
+                                                `;
+                                                refreshBtn.onclick = () => {
+                                                    newWorker.postMessage({ type: 'SKIP_WAITING' });
+                                                    window.location.reload();
+                                                };
+                                                notification.querySelector('.toast-message').appendChild(refreshBtn);
+                                            }, 100);
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        console.warn('❌ Erreur lors de l\'enregistrement du Service Worker:', error);
+                    });
+
+                // Écouter le controller change pour recharger la page
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (!refreshing) {
+                        refreshing = true;
+                        window.location.reload();
+                    }
+                });
+            });
+        }
+
+        // Détection de l'installation PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Empêcher la mini-infobar Chrome 76+ sur mobile
+            e.preventDefault();
+            // Stocker l'événement pour l'utiliser plus tard
+            deferredPrompt = e;
+
+            // Afficher un toast invitant à installer l'application
+            if (window.toast) {
+                const installToast = toast.info(
+                    'Installez Barber Shop sur votre appareil pour un accès rapide!',
+                    0
+                );
+
+                // Ajouter un bouton d'installation
+                if (installToast) {
+                    setTimeout(() => {
+                        const installBtn = document.createElement('button');
+                        installBtn.textContent = 'Installer';
+                        installBtn.style.cssText = `
+                            margin-top: 0.5rem;
+                            padding: 0.5rem 1rem;
+                            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+                            color: white;
+                            border: none;
+                            border-radius: 8px;
+                            font-weight: 600;
+                            cursor: pointer;
+                        `;
+                        installBtn.onclick = async () => {
+                            // Afficher la prompt d'installation
+                            deferredPrompt.prompt();
+                            // Attendre le choix de l'utilisateur
+                            const { outcome } = await deferredPrompt.userChoice;
+
+                            if (outcome === 'accepted') {
+                                console.log('✅ PWA installée');
+                                if (window.toast) {
+                                    toast.success('Application installée avec succès!');
+                                }
+                            }
+
+                            deferredPrompt = null;
+                            installToast.remove();
+                        };
+                        installToast.querySelector('.toast-message').appendChild(installBtn);
+                    }, 100);
+                }
+            }
+        });
+
+        // Détection quand l'app est installée
+        window.addEventListener('appinstalled', () => {
+            console.log('✅ PWA installée avec succès');
+            if (window.toast) {
+                toast.success('Barber Shop a été ajouté à votre écran d\'accueil!');
+            }
+        });
+
+        // Détection du mode standalone (app installée et ouverte)
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            console.log('🚀 Application lancée en mode PWA');
+        }
     </script>
 
     @stack('scripts')

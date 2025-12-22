@@ -1,0 +1,31 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" rx="128" fill="#0F172A"/>
+
+  <!-- Accent Circle -->
+  <circle cx="256" cy="256" r="180" fill="#F59E0B" opacity="0.1"/>
+
+  <!-- Scissors Icon (Barber Symbol) -->
+  <g transform="translate(156, 156)">
+    <!-- Left Blade -->
+    <circle cx="40" cy="40" r="32" fill="#F59E0B" stroke="#FCD34D" stroke-width="4"/>
+    <circle cx="40" cy="40" r="12" fill="#0F172A"/>
+
+    <!-- Right Blade -->
+    <circle cx="160" cy="160" r="32" fill="#F59E0B" stroke="#FCD34D" stroke-width="4"/>
+    <circle cx="160" cy="160" r="12" fill="#0F172A"/>
+
+    <!-- Scissors Handle Lines -->
+    <path d="M 40 40 L 100 100 L 160 160" stroke="#F59E0B" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 40 60 L 100 100" stroke="#FCD34D" stroke-width="8" stroke-linecap="round"/>
+    <path d="M 160 140 L 100 100" stroke="#FCD34D" stroke-width="8" stroke-linecap="round"/>
+
+    <!-- Cutting Edge -->
+    <path d="M 30 50 Q 20 70 40 80" stroke="#D97706" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M 170 150 Q 180 170 160 180" stroke="#D97706" stroke-width="6" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Success Accent (Green dot for booking) -->
+  <circle cx="380" cy="140" r="24" fill="#10B981"/>
+  <path d="M 370 140 L 376 146 L 390 132" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
