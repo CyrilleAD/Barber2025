@@ -22,9 +22,45 @@
         </div>
     </div>
 
+    <!-- Skeleton loader (caché par défaut) -->
+    <div id="skeletonLoader" class="container-premium" style="display: none;">
+        <div class="skeleton-period-section">
+            <div class="skeleton-period-header">
+                <div class="skeleton skeleton-icon"></div>
+                <div class="skeleton-period-info">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-count"></div>
+                </div>
+            </div>
+            <div class="skeleton-slots-grid">
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+            </div>
+        </div>
+
+        <div class="skeleton-period-section">
+            <div class="skeleton-period-header">
+                <div class="skeleton skeleton-icon"></div>
+                <div class="skeleton-period-info">
+                    <div class="skeleton skeleton-title"></div>
+                    <div class="skeleton skeleton-count"></div>
+                </div>
+            </div>
+            <div class="skeleton-slots-grid">
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+                <div class="skeleton-slot"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Créneaux disponibles -->
     @if($slots->isNotEmpty())
-    <div class="container-premium">
+    <div class="container-premium" id="slotsContent">
         @foreach($slots as $period => $periodSlots)
         <div class="period-section">
             <!-- Titre de la période avec icône -->
@@ -574,6 +610,17 @@
 
 .form-input.input-error {
     border-color: var(--color-error);
+    background: rgba(239, 68, 68, 0.03);
+}
+
+.form-input.input-success {
+    border-color: var(--color-success);
+    background: rgba(16, 185, 129, 0.03);
+}
+
+.form-input.input-success:focus {
+    border-color: var(--color-success);
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
 }
 
 .form-textarea {
@@ -766,13 +813,129 @@
 .hidden {
     display: none !important;
 }
+
+/* ===== SKELETON LOADERS ===== */
+@keyframes shimmer {
+    0% {
+        background-position: -1000px 0;
+    }
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--color-gray-200) 0%,
+        var(--color-gray-100) 50%,
+        var(--color-gray-200) 100%
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+    border-radius: var(--radius-md);
+}
+
+.skeleton-period-section {
+    margin-bottom: var(--space-10);
+}
+
+.skeleton-period-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding: var(--space-5);
+    background: var(--color-white);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.skeleton-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+}
+
+.skeleton-period-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.skeleton-title {
+    width: 120px;
+    height: 28px;
+}
+
+.skeleton-count {
+    width: 160px;
+    height: 18px;
+}
+
+.skeleton-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+}
+
+@media (min-width: 480px) {
+    .skeleton-slots-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.skeleton-slot {
+    background: var(--color-white);
+    border: 2px solid var(--color-gray-200);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5) var(--space-4);
+    height: 120px;
+}
+
+.skeleton-slot::before {
+    content: '';
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        var(--color-gray-200) 0%,
+        var(--color-gray-100) 50%,
+        var(--color-gray-200) 100%
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+    border-radius: var(--radius-md);
+}
 </style>
 
 @push('scripts')
 <script>
     let selectedSlotId = null;
 
+    // ===== FEEDBACK HAPTIQUE =====
+    function hapticFeedback(type = 'light') {
+        // Vérifier si le Vibration API est disponible
+        if (!navigator.vibrate) return;
+
+        // Différents patterns de vibration
+        const patterns = {
+            light: 10,        // Tap léger
+            medium: 20,       // Tap moyen
+            success: [10, 50, 10], // Double tap pour succès
+            error: [20, 100, 20, 100, 20], // Pattern pour erreur
+            selection: 15     // Sélection d'élément
+        };
+
+        navigator.vibrate(patterns[type] || patterns.light);
+    }
+
     function selectSlot(slotId, startTime, endTime) {
+        // Feedback haptique pour la sélection
+        hapticFeedback('selection');
+
         // Désélectionner tous les créneaux
         document.querySelectorAll('.slot-card').forEach(btn => {
             btn.classList.remove('selected');
@@ -806,6 +969,358 @@
         document.getElementById('reservationForm').classList.add('hidden');
         selectedSlotId = null;
     }
+
+    // ===== SAUVEGARDE SESSION LOCALSTORAGE =====
+    const STORAGE_KEY = 'barber_booking_form_data';
+    const STORAGE_EXPIRY = 24 * 60 * 60 * 1000; // 24 heures
+
+    function saveFormData() {
+        const formData = {
+            full_name: document.getElementById('full_name')?.value || '',
+            phone: document.getElementById('phone')?.value || '',
+            email: document.getElementById('email')?.value || '',
+            note: document.getElementById('note')?.value || '',
+            timestamp: Date.now()
+        };
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        } catch (e) {
+            console.warn('LocalStorage non disponible:', e);
+        }
+    }
+
+    function loadFormData() {
+        try {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (!savedData) return;
+
+            const formData = JSON.parse(savedData);
+
+            // Vérifier si les données ne sont pas expirées
+            if (Date.now() - formData.timestamp > STORAGE_EXPIRY) {
+                localStorage.removeItem(STORAGE_KEY);
+                return;
+            }
+
+            // Restaurer les données du formulaire
+            if (formData.full_name && document.getElementById('full_name')) {
+                document.getElementById('full_name').value = formData.full_name;
+            }
+            if (formData.phone && document.getElementById('phone')) {
+                document.getElementById('phone').value = formData.phone;
+            }
+            if (formData.email && document.getElementById('email')) {
+                document.getElementById('email').value = formData.email;
+            }
+            if (formData.note && document.getElementById('note')) {
+                document.getElementById('note').value = formData.note;
+            }
+        } catch (e) {
+            console.warn('Erreur lors du chargement des données:', e);
+        }
+    }
+
+    function clearFormData() {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {
+            console.warn('Erreur lors de la suppression des données:', e);
+        }
+    }
+
+    // ===== VALIDATION EN TEMPS RÉEL =====
+    document.addEventListener('DOMContentLoaded', function() {
+        // Éléments du formulaire
+        const fullNameInput = document.getElementById('full_name');
+        const phoneInput = document.getElementById('phone');
+        const emailInput = document.getElementById('email');
+        const noteInput = document.getElementById('note');
+        const submitBtn = document.querySelector('.btn-primary-submit');
+
+        // Charger les données sauvegardées au chargement
+        loadFormData();
+
+        // Fonction de validation du nom complet
+        function validateFullName(input) {
+            const value = input.value.trim();
+            const group = input.closest('.form-group');
+            let errorMsg = group.querySelector('.error-message');
+
+            // Supprimer les erreurs existantes
+            if (errorMsg && !errorMsg.hasAttribute('data-server')) {
+                errorMsg.remove();
+                errorMsg = null;
+            }
+
+            input.classList.remove('input-error', 'input-success');
+
+            if (value === '') {
+                // Champ vide - requis
+                if (input.hasAttribute('required')) {
+                    showError(input, 'Le nom complet est requis.');
+                    return false;
+                }
+                return true;
+            }
+
+            if (value.length < 3) {
+                showError(input, 'Le nom doit contenir au moins 3 caractères.');
+                return false;
+            }
+
+            if (value.length > 100) {
+                showError(input, 'Le nom ne peut pas dépasser 100 caractères.');
+                return false;
+            }
+
+            // Vérifier qu'il contient au moins un prénom et un nom
+            const parts = value.split(/\s+/).filter(p => p.length > 0);
+            if (parts.length < 2) {
+                showError(input, 'Veuillez entrer votre prénom et nom.');
+                return false;
+            }
+
+            // Validation réussie
+            input.classList.add('input-success');
+            hapticFeedback('light');
+            return true;
+        }
+
+        // Fonction de validation du téléphone
+        function validatePhone(input) {
+            const value = input.value.replace(/\s+/g, '');
+            const group = input.closest('.form-group');
+            let errorMsg = group.querySelector('.error-message');
+
+            // Supprimer les erreurs existantes
+            if (errorMsg && !errorMsg.hasAttribute('data-server')) {
+                errorMsg.remove();
+                errorMsg = null;
+            }
+
+            input.classList.remove('input-error', 'input-success');
+
+            if (value === '') {
+                if (input.hasAttribute('required')) {
+                    showError(input, 'Le numéro de téléphone est requis.');
+                    return false;
+                }
+                return true;
+            }
+
+            // Format canadien: 10 chiffres ou format international
+            const phoneRegex = /^(\+1)?\s*\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/;
+            const digitsOnly = value.replace(/\D/g, '');
+
+            if (digitsOnly.length < 10) {
+                showError(input, 'Le numéro doit contenir au moins 10 chiffres.');
+                return false;
+            }
+
+            if (digitsOnly.length > 11) {
+                showError(input, 'Format de téléphone invalide.');
+                return false;
+            }
+
+            // Validation réussie
+            input.classList.add('input-success');
+            hapticFeedback('light');
+            return true;
+        }
+
+        // Fonction de validation de l'email
+        function validateEmail(input) {
+            const value = input.value.trim();
+            const group = input.closest('.form-group');
+            let errorMsg = group.querySelector('.error-message');
+
+            // Supprimer les erreurs existantes
+            if (errorMsg && !errorMsg.hasAttribute('data-server')) {
+                errorMsg.remove();
+                errorMsg = null;
+            }
+
+            input.classList.remove('input-error', 'input-success');
+
+            if (value === '') {
+                // Email optionnel
+                return true;
+            }
+
+            // Validation email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(value)) {
+                showError(input, 'Format d\'email invalide.');
+                return false;
+            }
+
+            // Validation réussie
+            input.classList.add('input-success');
+            hapticFeedback('light');
+            return true;
+        }
+
+        // Fonction pour afficher les erreurs
+        function showError(input, message) {
+            hapticFeedback('error');
+            const group = input.closest('.form-group');
+            let errorMsg = group.querySelector('.error-message');
+
+            if (!errorMsg || !errorMsg.hasAttribute('data-server')) {
+                if (errorMsg) errorMsg.remove();
+                errorMsg = document.createElement('p');
+                errorMsg.className = 'error-message';
+                group.appendChild(errorMsg);
+            }
+
+            errorMsg.textContent = message;
+            input.classList.add('input-error');
+        }
+
+        // ===== FORMATAGE AUTOMATIQUE DU TÉLÉPHONE =====
+        function formatPhone(input) {
+            let value = input.value.replace(/\D/g, ''); // Garder seulement les chiffres
+
+            // Limiter à 10 chiffres (format canadien)
+            if (value.length > 10) {
+                value = value.slice(0, 10);
+            }
+
+            // Formater selon la longueur
+            if (value.length === 0) {
+                input.value = '';
+            } else if (value.length <= 3) {
+                input.value = `(${value}`;
+            } else if (value.length <= 6) {
+                input.value = `(${value.slice(0, 3)}) ${value.slice(3)}`;
+            } else {
+                input.value = `(${value.slice(0, 3)}) ${value.slice(3, 6)}-${value.slice(6)}`;
+            }
+        }
+
+        // Événements de validation en temps réel + sauvegarde auto
+        if (fullNameInput) {
+            fullNameInput.addEventListener('blur', function() {
+                validateFullName(this);
+                saveFormData();
+            });
+            fullNameInput.addEventListener('input', function() {
+                // Valider pendant la saisie si le champ a déjà été validé une fois
+                if (this.classList.contains('input-error') || this.classList.contains('input-success')) {
+                    validateFullName(this);
+                }
+                // Sauvegarder avec debounce
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => saveFormData(), 500);
+            });
+        }
+
+        if (phoneInput) {
+            phoneInput.addEventListener('input', function() {
+                formatPhone(this);
+                // Valider pendant la saisie si le champ a déjà été validé une fois
+                if (this.classList.contains('input-error') || this.classList.contains('input-success')) {
+                    validatePhone(this);
+                }
+                // Sauvegarder avec debounce
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => saveFormData(), 500);
+            });
+            phoneInput.addEventListener('blur', function() {
+                validatePhone(this);
+                saveFormData();
+            });
+        }
+
+        if (emailInput) {
+            emailInput.addEventListener('blur', function() {
+                validateEmail(this);
+                saveFormData();
+            });
+            emailInput.addEventListener('input', function() {
+                // Valider pendant la saisie si le champ a déjà été validé une fois
+                if (this.classList.contains('input-error') || this.classList.contains('input-success')) {
+                    validateEmail(this);
+                }
+                // Sauvegarder avec debounce
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => saveFormData(), 500);
+            });
+        }
+
+        if (noteInput) {
+            noteInput.addEventListener('input', function() {
+                // Sauvegarder avec debounce
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => saveFormData(), 500);
+            });
+            noteInput.addEventListener('blur', function() {
+                saveFormData();
+            });
+        }
+
+        // Validation avant soumission
+        const form = document.querySelector('#reservationForm form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                let isValid = true;
+
+                // Valider tous les champs
+                if (fullNameInput && !validateFullName(fullNameInput)) {
+                    isValid = false;
+                }
+                if (phoneInput && !validatePhone(phoneInput)) {
+                    isValid = false;
+                }
+                if (emailInput && !validateEmail(emailInput)) {
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    hapticFeedback('error');
+                    // Scroll vers le premier champ en erreur
+                    const firstError = form.querySelector('.input-error');
+                    if (firstError) {
+                        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        firstError.focus();
+                    }
+                } else {
+                    // Feedback de succès avant soumission
+                    hapticFeedback('success');
+                    // Effacer les données sauvegardées après soumission réussie
+                    clearFormData();
+                }
+            });
+        }
+
+        // Bouton annuler - efface aussi les données
+        const cancelBtn = document.querySelector('.btn-secondary');
+        if (cancelBtn) {
+            const originalCancelSelection = window.cancelSelection;
+            window.cancelSelection = function() {
+                // Demander confirmation si des données sont présentes
+                const hasData = fullNameInput?.value || phoneInput?.value || emailInput?.value || noteInput?.value;
+                if (hasData) {
+                    if (confirm('Voulez-vous effacer les données du formulaire ?')) {
+                        clearFormData();
+                        // Vider les champs
+                        if (fullNameInput) fullNameInput.value = '';
+                        if (phoneInput) phoneInput.value = '';
+                        if (emailInput) emailInput.value = '';
+                        if (noteInput) noteInput.value = '';
+                    }
+                }
+                originalCancelSelection();
+            };
+        }
+
+        // Marquer les erreurs serveur pour ne pas les supprimer
+        document.querySelectorAll('.error-message').forEach(msg => {
+            msg.setAttribute('data-server', 'true');
+        });
+    });
 
     // Si des erreurs de validation existent, réafficher le formulaire avec le créneau sélectionné
     @if($errors->any() && old('availability_id'))

@@ -42,9 +42,46 @@
     </div>
     @endif
 
+    <!-- Skeleton loader (caché par défaut) -->
+    <div id="skeletonLoader" class="container-premium" style="display: none;">
+        <div class="skeleton-counter">
+            <div class="skeleton skeleton-number"></div>
+            <div class="skeleton skeleton-label"></div>
+        </div>
+
+        <div class="skeleton-calendar-wrapper">
+            <div class="skeleton-cards">
+                <div class="skeleton-card">
+                    <div class="skeleton skeleton-badge"></div>
+                    <div class="skeleton skeleton-day"></div>
+                    <div class="skeleton skeleton-weekday"></div>
+                    <div class="skeleton skeleton-slots"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton skeleton-badge"></div>
+                    <div class="skeleton skeleton-day"></div>
+                    <div class="skeleton skeleton-weekday"></div>
+                    <div class="skeleton skeleton-slots"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton skeleton-badge"></div>
+                    <div class="skeleton skeleton-day"></div>
+                    <div class="skeleton skeleton-weekday"></div>
+                    <div class="skeleton skeleton-slots"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="skeleton-dots">
+            <div class="skeleton skeleton-dot"></div>
+            <div class="skeleton skeleton-dot"></div>
+            <div class="skeleton skeleton-dot"></div>
+        </div>
+    </div>
+
     <!-- Calendrier swipeable premium -->
     @if(isset($dates) && !empty($dates))
-    <div class="container-premium">
+    <div class="container-premium" id="calendarContent">
         <!-- Compteur de dates -->
         <div class="dates-counter">
             <span class="counter-number">{{ count($dates) }}</span>
@@ -513,6 +550,104 @@
         flex: 0 0 calc(50% - var(--space-2));
     }
 }
+
+/* ===== SKELETON LOADERS ===== */
+@keyframes shimmer {
+    0% {
+        background-position: -1000px 0;
+    }
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--color-gray-200) 0%,
+        var(--color-gray-100) 50%,
+        var(--color-gray-200) 100%
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite linear;
+    border-radius: var(--radius-md);
+}
+
+.skeleton-counter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-8);
+}
+
+.skeleton-number {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+}
+
+.skeleton-label {
+    width: 150px;
+    height: 20px;
+}
+
+.skeleton-calendar-wrapper {
+    margin-bottom: var(--space-6);
+}
+
+.skeleton-cards {
+    display: flex;
+    gap: var(--space-4);
+    overflow-x: hidden;
+    padding: var(--space-2);
+}
+
+.skeleton-card {
+    flex: 0 0 280px;
+    background: var(--color-white);
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.skeleton-badge {
+    width: 50px;
+    height: 24px;
+    align-self: flex-start;
+}
+
+.skeleton-day {
+    width: 120px;
+    height: 80px;
+    margin: var(--space-4) 0;
+}
+
+.skeleton-weekday {
+    width: 140px;
+    height: 20px;
+}
+
+.skeleton-slots {
+    width: 100%;
+    height: 28px;
+}
+
+.skeleton-dots {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+}
+
+.skeleton-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
 </style>
 
 <script>
@@ -522,6 +657,19 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (!swiper || dots.length === 0) return;
 
+    // ===== FEEDBACK HAPTIQUE =====
+    function hapticFeedback(type = 'light') {
+        if (!navigator.vibrate) return;
+
+        const patterns = {
+            light: 10,
+            medium: 20,
+            selection: 15
+        };
+
+        navigator.vibrate(patterns[type] || patterns.light);
+    }
+
     // Update active dot based on scroll position
     function updateActiveDot() {
         const scrollLeft = swiper.scrollLeft;
@@ -529,18 +677,35 @@ document.addEventListener('DOMContentLoaded', function() {
         const activeIndex = Math.round(scrollLeft / cardWidth);
 
         dots.forEach((dot, index) => {
-            dot.classList.toggle('active', index === activeIndex);
+            const wasActive = dot.classList.contains('active');
+            const isActive = index === activeIndex;
+
+            dot.classList.toggle('active', isActive);
+
+            // Feedback haptique lors du changement de page
+            if (!wasActive && isActive) {
+                hapticFeedback('light');
+            }
         });
     }
 
     // Scroll to card on dot click
     dots.forEach((dot, index) => {
         dot.addEventListener('click', () => {
+            hapticFeedback('selection');
             const cardWidth = swiper.querySelector('.calendar-card').offsetWidth + 16;
             swiper.scrollTo({
                 left: cardWidth * index,
                 behavior: 'smooth'
             });
+        });
+    });
+
+    // Ajouter feedback haptique sur les liens de calendrier
+    const calendarLinks = document.querySelectorAll('.calendar-card-link');
+    calendarLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            hapticFeedback('medium');
         });
     });
 

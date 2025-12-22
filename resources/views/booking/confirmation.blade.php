@@ -671,4 +671,18 @@
     50% { opacity: 0.6; transform: scale(1.2); }
 }
 </style>
+
+<script>
+// Effacer les données du formulaire sauvegardées dans LocalStorage
+// La réservation est confirmée, on n'en a plus besoin
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const STORAGE_KEY = 'barber_booking_form_data';
+        localStorage.removeItem(STORAGE_KEY);
+        console.log('Données de formulaire effacées après confirmation de réservation');
+    } catch (e) {
+        console.warn('Erreur lors de la suppression des données:', e);
+    }
+});
+</script>
 @endsection
