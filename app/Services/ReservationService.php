@@ -7,6 +7,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Service pour la gestion des réservations
@@ -159,7 +160,7 @@ class ReservationService
      */
     public function createReservation(int $availabilityId, int $userId, ?string $note = null): Reservation
     {
-        return DB::transaction(function () use ($availabilityId, $userId, $note) {
+        $reservation = DB::transaction(function () use ($availabilityId, $userId, $note) {
             // Lock pessimiste sur la ligne availability
             $availability = Availability::where('id', $availabilityId)
                 ->where('is_booked', false)
@@ -189,6 +190,20 @@ class ReservationService
 
             return $reservation;
         });
+
+        // Envoyer les notifications au barbier
+        try {
+            $notificationService = app(NotificationService::class);
+            $notificationService->notifyBarberNewBooking($reservation);
+        } catch (\Exception $e) {
+            // Logger l'erreur mais ne pas bloquer la réservation
+            Log::error('Erreur lors de l\'envoi des notifications de nouvelle réservation', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $reservation;
     }
 
     /**

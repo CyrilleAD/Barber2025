@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 
 /**
@@ -61,7 +62,7 @@ class ReservationController extends Controller
     /**
      * Confirmer une réservation
      */
-    public function confirm(Reservation $reservation)
+    public function confirm(Reservation $reservation, NotificationService $notificationService)
     {
         if ($reservation->status === 'confirmed') {
             return redirect()
@@ -77,9 +78,20 @@ class ReservationController extends Controller
 
         $reservation->update(['status' => 'confirmed']);
 
+        // Envoyer les notifications au client
+        try {
+            $notificationService->notifyClientBookingConfirmed($reservation);
+        } catch (\Exception $e) {
+            // Logger l'erreur mais ne pas bloquer la confirmation
+            \Log::error('Erreur lors de l\'envoi des notifications de confirmation', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return redirect()
             ->back()
-            ->with('success', 'Réservation confirmée avec succès.');
+            ->with('success', 'Réservation confirmée avec succès. Le client a été notifié.');
     }
 
     /**
