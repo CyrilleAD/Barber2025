@@ -15,6 +15,7 @@
 
     <!-- Premium Design System CSS -->
     <link rel="stylesheet" href="{{ asset('css/premium-design.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/toast-notifications.css') }}">
 
     <!-- Configuration Tailwind personnalisée -->
     <script>
@@ -304,6 +305,36 @@
                     }
                 }
             });
+        });
+    </script>
+
+    <!-- Toast Notifications System -->
+    <script src="{{ asset('js/toast-notifications.js') }}"></script>
+
+    <!-- Ripple Effect -->
+    <script src="{{ asset('js/ripple-effect.js') }}"></script>
+
+    <!-- Page Transitions -->
+    <script src="{{ asset('js/page-transitions.js') }}"></script>
+
+    <!-- Convertir les flash messages en toasts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            @if(session('success'))
+                toast.success('{{ session('success') }}', 5000);
+            @endif
+
+            @if(session('error'))
+                toast.error('{{ session('error') }}', 6000);
+            @endif
+
+            @if(session('warning'))
+                toast.warning('{{ session('warning') }}', 5000);
+            @endif
+
+            @if(session('info'))
+                toast.info('{{ session('info') }}', 4000);
+            @endif
         });
     </script>
 

@@ -1289,6 +1289,10 @@
                 } else {
                     // Feedback de succès avant soumission
                     hapticFeedback('success');
+                    // Toast de confirmation
+                    if (window.toast) {
+                        toast.success('Réservation en cours de traitement...', 3000);
+                    }
                     // Effacer les données sauvegardées après soumission réussie
                     clearFormData();
                 }
