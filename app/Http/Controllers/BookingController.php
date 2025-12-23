@@ -70,8 +70,8 @@ class BookingController extends Controller
                 ->with('error', 'Format de date invalide.');
         }
 
-        // Vérifier que c'est une date future
-        if ($dateObj->isPast()) {
+        // Vérifier que c'est une date future ou aujourd'hui
+        if ($dateObj->startOfDay()->lt(\Carbon\Carbon::today())) {
             return redirect()
                 ->route('booking.availabilities')
                 ->with('error', 'Impossible de réserver un créneau passé.');
