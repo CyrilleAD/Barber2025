@@ -14,14 +14,14 @@
     </h1>
 
     <p class="email-subtitle text-center">
-        Bonjour {{ $customerName }},<br>
+        Bonjour {{ $reservation->user->full_name }},<br>
         Votre rendez-vous a été annulé.
     </p>
 
     <!-- Alert -->
     <div class="alert alert-danger">
         <strong>❌ Rendez-vous annulé</strong><br>
-        Votre réservation a bien été annulée. Aucun frais ne vous sera facturé.
+        Votre réservation a été annulée par le salon.
     </div>
 
     <!-- Cancelled Booking Details -->
@@ -33,36 +33,31 @@
         <div class="info-row">
             <span class="info-label" style="color: #94A3B8;">📅 Date</span>
             <span class="info-value" style="color: #64748B; text-decoration: line-through;">
-                {{ \Carbon\Carbon::parse($bookingDate)->locale('fr')->isoFormat('dddd D MMMM YYYY') }}
+                {{ $reservation->availability->date->locale('fr')->isoFormat('dddd D MMMM YYYY') }}
             </span>
         </div>
 
         <div class="info-row">
             <span class="info-label" style="color: #94A3B8;">🕐 Heure</span>
             <span class="info-value" style="color: #64748B; text-decoration: line-through;">
-                {{ \Carbon\Carbon::parse($startTime)->format('H:i') }}
+                {{ substr($reservation->availability->start_time, 0, 5) }} - {{ substr($reservation->availability->end_time, 0, 5) }}
             </span>
         </div>
 
         <div class="info-row">
-            <span class="info-label" style="color: #94A3B8;">✂️ Service</span>
-            <span class="info-value" style="color: #64748B;">{{ $serviceName }}</span>
-        </div>
-
-        <div class="info-row">
-            <span class="info-label" style="color: #94A3B8;">👤 Barbier</span>
-            <span class="info-value" style="color: #64748B;">{{ $barberName }}</span>
+            <span class="info-label" style="color: #94A3B8;">⏱️ Durée</span>
+            <span class="info-value" style="color: #64748B;">45 minutes</span>
         </div>
     </div>
 
-    @if($reason)
-        <!-- Cancellation Reason -->
-        <div style="background-color: #F8FAFC; padding: 20px; border-radius: 12px; margin: 24px 0; border-left: 4px solid #64748B;">
-            <h4 style="color: #475569; margin-bottom: 8px; font-size: 16px;">
-                Raison de l'annulation :
+    @if($cancellationMessage)
+        <!-- Cancellation Message from Barber -->
+        <div style="background-color: #FEF3C7; padding: 20px; border-radius: 12px; margin: 24px 0; border-left: 4px solid #F59E0B;">
+            <h4 style="color: #92400E; margin-bottom: 8px; font-size: 16px;">
+                💬 Message du barbier :
             </h4>
-            <p style="color: #64748B; margin: 0;">
-                {{ $reason }}
+            <p style="color: #78350F; margin: 0; line-height: 1.6;">
+                {{ $cancellationMessage }}
             </p>
         </div>
     @endif
@@ -70,47 +65,17 @@
     <div class="divider"></div>
 
     <!-- Rebook Section -->
-    <div style="background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); padding: 30px; border-radius: 12px; text-align: center; margin: 24px 0;">
-        <h3 style="color: #92400E; margin-bottom: 12px; font-size: 20px;">
+    <div style="background: linear-gradient(135deg, #DBEAFE 0%, #BFDBFE 100%); padding: 30px; border-radius: 12px; text-align: center; margin: 24px 0;">
+        <h3 style="color: #1E40AF; margin-bottom: 12px; font-size: 20px;">
             😊 Envie de reprendre rendez-vous ?
         </h3>
-        <p style="color: #92400E; margin-bottom: 20px;">
+        <p style="color: #1E40AF; margin-bottom: 20px;">
             Nous serons ravis de vous accueillir à nouveau !<br>
             Réservez dès maintenant votre prochain rendez-vous.
         </p>
-        <a href="{{ config('app.url') }}/booking/select-service" class="btn">
+        <a href="{{ route('booking.availabilities') }}" class="btn">
             📅 Prendre un nouveau rendez-vous
         </a>
-    </div>
-
-    <div class="divider"></div>
-
-    <!-- Contact Section -->
-    <div class="text-center">
-        <p style="font-size: 16px; color: #64748B; margin-bottom: 16px;">
-            Une question concernant cette annulation ?
-        </p>
-        <p style="font-size: 18px; color: #F59E0B; font-weight: 600;">
-            ☎️ 01 23 45 67 89
-        </p>
-        <p class="text-muted text-small" style="margin-top: 8px;">
-            Du lundi au samedi, 9h - 19h
-        </p>
-    </div>
-
-    <div class="divider"></div>
-
-    <!-- Feedback -->
-    <div style="background-color: #F8FAFC; padding: 20px; border-radius: 12px; text-align: center;">
-        <p style="color: #64748B; margin-bottom: 12px;">
-            Votre avis nous intéresse !
-        </p>
-        <a href="{{ config('app.url') }}/feedback" style="color: #F59E0B; text-decoration: none; font-weight: 600;">
-            💬 Dites-nous pourquoi vous avez annulé
-        </a>
-        <p class="text-muted text-small" style="margin-top: 8px;">
-            (Cela nous aidera à améliorer nos services)
-        </p>
     </div>
 
     <div class="divider"></div>

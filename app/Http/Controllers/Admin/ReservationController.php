@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Contrôleur admin pour la gestion des réservations
@@ -83,7 +84,7 @@ class ReservationController extends Controller
             $notificationService->notifyClientBookingConfirmed($reservation);
         } catch (\Exception $e) {
             // Logger l'erreur mais ne pas bloquer la confirmation
-            \Log::error('Erreur lors de l\'envoi des notifications de confirmation', [
+            Log::error('Erreur lors de l\'envoi des notifications de confirmation', [
                 'reservation_id' => $reservation->id,
                 'error' => $e->getMessage(),
             ]);
@@ -97,7 +98,7 @@ class ReservationController extends Controller
     /**
      * Annuler une réservation
      */
-    public function cancel(Reservation $reservation)
+    public function cancel(Request $request, Reservation $reservation, NotificationService $notificationService)
     {
         if ($reservation->status === 'cancelled') {
             return redirect()
@@ -105,15 +106,29 @@ class ReservationController extends Controller
                 ->with('warning', 'Cette réservation est déjà annulée.');
         }
 
+        // Récupérer le message d'annulation
+        $cancellationMessage = $request->input('cancellation_message', '');
+
         // Annuler la réservation
         $reservation->update(['status' => 'cancelled']);
 
         // Libérer le créneau
         $reservation->availability->update(['is_booked' => false]);
 
+        // Envoyer les notifications au client avec le message personnalisé
+        try {
+            $notificationService->notifyClientBookingCancelled($reservation, $cancellationMessage);
+        } catch (\Exception $e) {
+            // Logger l'erreur mais ne pas bloquer l'annulation
+            Log::error('Erreur lors de l\'envoi des notifications d\'annulation', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return redirect()
             ->back()
-            ->with('success', 'Réservation annulée et créneau libéré.');
+            ->with('success', 'Réservation annulée, créneau libéré et client notifié.');
     }
 
     /**

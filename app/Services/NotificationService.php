@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\NewBookingNotification;
 use App\Mail\BookingConfirmation;
+use App\Mail\BookingCancellationNotification;
 use App\Models\Reservation;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -121,5 +122,55 @@ class NotificationService
             ]);
         }
         */
+    }
+
+    /**
+     * Envoie des notifications au client lors de l'annulation de sa réservation
+     * Email + SMS avec message personnalisé du barbier
+     */
+    public function notifyClientBookingCancelled(Reservation $reservation, string $cancellationMessage = ''): void
+    {
+        $reservation->load(['user', 'availability']);
+
+        // Envoyer email au client si disponible
+        if ($reservation->user->email) {
+            try {
+                Mail::to($reservation->user->email)
+                    ->send(new BookingCancellationNotification($reservation, $cancellationMessage));
+
+                Log::info('Email d\'annulation envoyé au client', [
+                    'reservation_id' => $reservation->id,
+                    'to' => $reservation->user->email,
+                ]);
+            } catch (\Exception $e) {
+                Log::error('Erreur lors de l\'envoi de l\'email d\'annulation au client', [
+                    'reservation_id' => $reservation->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // Envoyer SMS au client
+        try {
+            $smsMessage = sprintf(
+                "Votre rendez-vous du %s à %s a été annulé.\n\n%s\n\nPour reprendre RDV: %s",
+                $reservation->availability->date->locale('fr')->isoFormat('D MMM'),
+                substr($reservation->availability->start_time, 0, 5),
+                $cancellationMessage ?: 'Contactez-nous pour plus d\'informations.',
+                route('booking.availabilities')
+            );
+
+            $this->smsService->send($reservation->user->phone, $smsMessage);
+
+            Log::info('SMS d\'annulation envoyé au client', [
+                'reservation_id' => $reservation->id,
+                'to' => $reservation->user->phone,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Erreur lors de l\'envoi du SMS d\'annulation au client', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

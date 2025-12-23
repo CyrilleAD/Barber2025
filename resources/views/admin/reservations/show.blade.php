@@ -166,16 +166,11 @@
 
             <!-- Annuler -->
             @if($reservation->status !== 'cancelled')
-            <form method="POST"
-                  action="{{ route('admin.reservations.cancel', $reservation) }}"
-                  onsubmit="return confirm('Êtes-vous sûr de vouloir annuler cette réservation ? Le créneau sera libéré.');"
-                  class="flex-1">
-                @csrf
-                <button type="submit"
-                        class="w-full bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-medium shadow">
-                    Annuler la réservation
-                </button>
-            </form>
+            <button type="button"
+                    onclick="openCancelModal()"
+                    class="flex-1 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg font-medium shadow">
+                Annuler la réservation
+            </button>
             @endif
 
             <!-- Supprimer -->
@@ -193,4 +188,122 @@
         </div>
     </div>
 </div>
+
+<!-- Modal d'annulation -->
+@if($reservation->status !== 'cancelled')
+<div id="cancelModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+        <div class="p-6">
+            <!-- Header -->
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900">Annuler la réservation</h3>
+                    <p class="text-gray-600 mt-2">
+                        Réservation #{{ str_pad($reservation->id, 6, '0', STR_PAD_LEFT) }} - {{ $reservation->user->full_name }}
+                    </p>
+                </div>
+                <button onclick="closeCancelModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form method="POST" action="{{ route('admin.reservations.cancel', $reservation) }}" id="cancelForm">
+                @csrf
+
+                <!-- Alert -->
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                    <div class="flex">
+                        <div class="flex-shrink-0">
+                            <svg class="h-5 w-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                            </svg>
+                        </div>
+                        <div class="ml-3">
+                            <p class="text-sm text-yellow-700">
+                                Cette action annulera la réservation et libérera le créneau. Le client sera notifié par email et SMS.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Détails de la réservation -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-500">Date:</span>
+                            <span class="font-semibold ml-2">{{ $reservation->availability->date->locale('fr')->isoFormat('D MMM YYYY') }}</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">Heure:</span>
+                            <span class="font-semibold ml-2">{{ substr($reservation->availability->start_time, 0, 5) }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message d'annulation -->
+                <div class="mb-6">
+                    <label for="cancellation_message" class="block text-sm font-medium text-gray-700 mb-2">
+                        Message pour le client (optionnel)
+                    </label>
+                    <textarea
+                        name="cancellation_message"
+                        id="cancellation_message"
+                        rows="4"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        placeholder="Ex: Désolé, un imprévu nous oblige à annuler votre rendez-vous. Nous vous invitons à reprendre rendez-vous à une autre date qui vous convient."
+                    ></textarea>
+                    <p class="mt-2 text-sm text-gray-500">
+                        Ce message sera envoyé au client par email et SMS avec les détails de l'annulation.
+                    </p>
+                </div>
+
+                <!-- Boutons -->
+                <div class="flex gap-4">
+                    <button
+                        type="button"
+                        onclick="closeCancelModal()"
+                        class="flex-1 px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg font-medium">
+                        Retour
+                    </button>
+                    <button
+                        type="submit"
+                        class="flex-1 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium">
+                        Confirmer l'annulation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openCancelModal() {
+        document.getElementById('cancelModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeCancelModal() {
+        document.getElementById('cancelModal').classList.add('hidden');
+        document.body.style.overflow = 'auto';
+    }
+
+    // Fermer avec Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeCancelModal();
+        }
+    });
+
+    // Fermer en cliquant sur le fond
+    document.getElementById('cancelModal')?.addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeCancelModal();
+        }
+    });
+</script>
+@endif
+
 @endsection
