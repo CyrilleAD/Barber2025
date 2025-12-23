@@ -23,6 +23,7 @@ class NotificationService
 
     /**
      * Envoie des notifications au barbier lors d'une nouvelle réservation
+     * Pour l'instant: EMAIL SEULEMENT (pas de SMS)
      */
     public function notifyBarberNewBooking(Reservation $reservation): void
     {
@@ -44,7 +45,9 @@ class NotificationService
             ]);
         }
 
-        // Envoyer SMS au barbier
+        // SMS désactivé temporairement
+        // Pour réactiver, décommenter le code ci-dessous
+        /*
         try {
             $message = sprintf(
                 "Nouvelle réservation !\n\nClient: %s\nTél: %s\nDate: %s\nHeure: %s\n\nConfirmez sur votre tableau de bord.",
@@ -66,10 +69,12 @@ class NotificationService
                 'error' => $e->getMessage(),
             ]);
         }
+        */
     }
 
     /**
      * Envoie des notifications au client lors de la confirmation de sa réservation
+     * Pour l'instant: EMAIL SEULEMENT (pas de SMS)
      */
     public function notifyClientBookingConfirmed(Reservation $reservation): void
     {
@@ -93,7 +98,9 @@ class NotificationService
             }
         }
 
-        // Envoyer SMS au client
+        // SMS désactivé temporairement
+        // Pour réactiver, décommenter le code ci-dessous
+        /*
         try {
             $message = sprintf(
                 "Votre rendez-vous est confirmé !\n\nDate: %s\nHeure: %s\n\nMerci de votre confiance.\nBarber2025",
@@ -113,5 +120,6 @@ class NotificationService
                 'error' => $e->getMessage(),
             ]);
         }
+        */
     }
 }

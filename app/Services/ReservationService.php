@@ -119,7 +119,7 @@ class ReservationService
     }
 
     /**
-     * Nettoie un numéro de téléphone
+     * Nettoie un numéro de téléphone et ajoute le code pays pour le Canada (+1)
      *
      * @param string $phone
      * @return string
@@ -127,7 +127,25 @@ class ReservationService
     private function cleanPhoneNumber(string $phone): string
     {
         // Enlever tous les caractères sauf chiffres et +
-        return preg_replace('/[^0-9+]/', '', $phone);
+        $cleaned = preg_replace('/[^0-9+]/', '', $phone);
+
+        // Si le numéro commence déjà par +, le retourner tel quel
+        if (substr($cleaned, 0, 1) === '+') {
+            return $cleaned;
+        }
+
+        // Si le numéro commence par 1 et a 11 chiffres, ajouter +
+        if (substr($cleaned, 0, 1) === '1' && strlen($cleaned) === 11) {
+            return '+' . $cleaned;
+        }
+
+        // Si le numéro a 10 chiffres (format Québec/Canada sans code pays), ajouter +1
+        if (strlen($cleaned) === 10) {
+            return '+1' . $cleaned;
+        }
+
+        // Sinon, retourner tel quel
+        return $cleaned;
     }
 
     /**
