@@ -112,6 +112,17 @@
                        class="px-6 py-3 rounded-xl font-semibold transition {{ request()->routeIs('booking.*') ? 'bg-accent text-white' : 'text-gray-700 hover:bg-gray-100' }}">
                         Réserver
                     </a>
+
+                    <!-- Bouton Admin (discret) -->
+                    <a href="{{ route('admin.login') }}"
+                       class="ml-2 px-4 py-3 rounded-xl font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition flex items-center gap-2 group"
+                       title="Accès administrateur">
+                        <svg class="h-5 w-5 transition group-hover:rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span class="text-sm">Admin</span>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -267,14 +278,15 @@
                 <span class="text-xs font-semibold text-accent mt-2">Réserver</span>
             </a>
 
-            <!-- Info/Help -->
-            <a href="#" class="flex flex-col items-center justify-center flex-1 space-y-1 group">
+            <!-- Admin -->
+            <a href="{{ route('admin.login') }}" class="flex flex-col items-center justify-center flex-1 space-y-1 group">
                 <div class="p-2 rounded-xl transition">
                     <svg class="h-6 w-6 text-gray-500 group-hover:text-accent transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                     </svg>
                 </div>
-                <span class="text-xs font-medium text-gray-600 group-hover:text-accent">Info</span>
+                <span class="text-xs font-medium text-gray-600 group-hover:text-accent">Admin</span>
             </a>
         </div>
     </nav>

@@ -148,7 +148,7 @@
                            placeholder=" "
                            class="form-input @error('full_name') input-error @enderror">
                     <label for="full_name" class="form-label">
-                        Nom complet <span class="required">*</span>
+                        Nom <span class="required">*</span>
                     </label>
                     @error('full_name')
                     <p class="error-message">{{ $message }}</p>
@@ -1071,13 +1071,6 @@
 
             if (value.length > 100) {
                 showError(input, 'Le nom ne peut pas dépasser 100 caractères.');
-                return false;
-            }
-
-            // Vérifier qu'il contient au moins un prénom et un nom
-            const parts = value.split(/\s+/).filter(p => p.length > 0);
-            if (parts.length < 2) {
-                showError(input, 'Veuillez entrer votre prénom et nom.');
                 return false;
             }
 
