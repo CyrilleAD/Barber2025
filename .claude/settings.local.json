@@ -4,7 +4,8 @@
       "Bash(php artisan:*)",
       "Bash(composer require:*)",
       "Bash(php test_notifications.php:*)",
-      "Bash(cat:*)"
+      "Bash(cat:*)",
+      "Bash(mkdir:*)"
     ]
   }
 }

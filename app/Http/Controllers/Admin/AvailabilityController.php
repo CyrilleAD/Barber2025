@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAvailabilityRequest;
 use App\Http\Requests\UpdateAvailabilityRequest;
 use App\Models\Availability;
-use App\Services\AvailabilityService;
+use App\Services\AdminAvailabilityService;
 use Illuminate\Http\Request;
 
 /**
@@ -16,16 +16,11 @@ use Illuminate\Http\Request;
 class AvailabilityController extends Controller
 {
     /**
-     * Service pour la logique métier
+     * Constructor avec injection du service
      */
-    protected AvailabilityService $availabilityService;
-
-    /**
-     * Constructor
-     */
-    public function __construct(AvailabilityService $availabilityService)
-    {
-        $this->availabilityService = $availabilityService;
+    public function __construct(
+        private AdminAvailabilityService $availabilityService
+    ) {
     }
 
     /**
@@ -33,52 +28,12 @@ class AvailabilityController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Availability::query()->with('reservation.user');
-
-        // Filtre par date
-        if ($request->filled('date')) {
-            $query->whereDate('date', $request->date);
-        }
-
-        // Filtre par statut (libre/réservé)
-        if ($request->filled('status')) {
-            if ($request->status === 'available') {
-                $query->where('is_booked', false);
-            } elseif ($request->status === 'booked') {
-                $query->where('is_booked', true);
-            }
-        }
-
-        // Filtres rapides (aujourd'hui, cette semaine, ce mois)
-        if ($request->filled('period')) {
-            switch ($request->period) {
-                case 'today':
-                    $query->whereDate('date', now()->toDateString());
-                    break;
-                case 'week':
-                    $query->whereBetween('date', [
-                        now()->startOfWeek()->toDateString(),
-                        now()->endOfWeek()->toDateString()
-                    ]);
-                    break;
-                case 'month':
-                    $query->whereYear('date', now()->year)
-                          ->whereMonth('date', now()->month);
-                    break;
-            }
-        }
-
-        // Afficher seulement les créneaux futurs par défaut
-        if (!$request->filled('show_past')) {
-            $query->where('date', '>=', now()->toDateString());
-        }
-
-        // Tri par date puis heure
-        $query->orderBy('date', 'asc')
-              ->orderBy('start_time', 'asc');
-
-        // Pagination
-        $availabilities = $query->paginate(20)->withQueryString();
+        $availabilities = $this->availabilityService->getFilteredAvailabilities(
+            $request->input('date'),
+            $request->input('status'),
+            $request->input('period'),
+            $request->filled('show_past')
+        );
 
         return view('admin.availabilities.index', compact('availabilities'));
     }
@@ -96,8 +51,7 @@ class AvailabilityController extends Controller
      */
     public function store(StoreAvailabilityRequest $request)
     {
-        // Générer les créneaux selon les paramètres
-        $slots = $this->availabilityService->generateSlots(
+        $result = $this->availabilityService->generateAndCreateSlots(
             $request->start_date,
             $request->end_date,
             $request->start_time,
@@ -107,20 +61,13 @@ class AvailabilityController extends Controller
             $request->break_end
         );
 
-        // Vérifier qu'il y a des créneaux à créer
-        if (empty($slots)) {
-            return redirect()
-                ->back()
-                ->withInput()
-                ->with('warning', 'Aucun créneau à créer. Tous les créneaux existent déjà pour cette période.');
+        if (!$result['success']) {
+            return redirect()->back()->withInput()->with($result['type'], $result['message']);
         }
-
-        // Créer les créneaux
-        $count = $this->availabilityService->createSlots($slots);
 
         return redirect()
             ->route('admin.availabilities.index')
-            ->with('success', "{$count} créneau(x) créé(s) avec succès pour la période du {$request->start_date} au {$request->end_date}.");
+            ->with($result['type'], $result['message']);
     }
 
     /**
@@ -137,7 +84,6 @@ class AvailabilityController extends Controller
      */
     public function edit(Availability $availability)
     {
-        // Vérifier si le créneau peut être modifié
         if (!$this->availabilityService->canModify($availability)) {
             return redirect()
                 ->route('admin.availabilities.index')
@@ -152,26 +98,15 @@ class AvailabilityController extends Controller
      */
     public function update(UpdateAvailabilityRequest $request, Availability $availability)
     {
-        // Vérifier si le créneau peut être modifié
-        if (!$this->availabilityService->canModify($availability)) {
-            return redirect()
-                ->route('admin.availabilities.index')
-                ->with('error', 'Impossible de modifier ce créneau : il est déjà réservé.');
-        }
-
-        // Calculer automatiquement end_time
-        $endTime = $this->availabilityService->calculateEndTime($request->start_time);
-
-        // Mettre à jour
-        $availability->update([
-            'date' => $request->date,
-            'start_time' => $request->start_time,
-            'end_time' => $endTime,
-        ]);
+        $result = $this->availabilityService->updateAvailability(
+            $availability,
+            $request->date,
+            $request->start_time
+        );
 
         return redirect()
             ->route('admin.availabilities.index')
-            ->with('success', 'Créneau modifié avec succès.');
+            ->with($result['type'], $result['message']);
     }
 
     /**
@@ -179,20 +114,10 @@ class AvailabilityController extends Controller
      */
     public function destroy(Availability $availability)
     {
-        // Vérifier si le créneau peut être supprimé
-        if (!$this->availabilityService->canDelete($availability)) {
-            $clientName = $availability->reservation?->user?->full_name ?? 'un client';
-
-            return redirect()
-                ->back()
-                ->with('error', "Impossible de supprimer ce créneau : il est réservé par {$clientName}.");
-        }
-
-        // Supprimer
-        $availability->delete();
+        $result = $this->availabilityService->deleteAvailability($availability);
 
         return redirect()
             ->route('admin.availabilities.index')
-            ->with('success', 'Créneau supprimé avec succès.');
+            ->with($result['type'], $result['message']);
     }
 }

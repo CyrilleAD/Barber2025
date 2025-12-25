@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Availability;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Repositories\AvailabilityRepository;
+use App\Repositories\ReservationRepository;
+use App\Repositories\UserRepository;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +18,15 @@ use Illuminate\Support\Facades\Log;
 class ReservationService
 {
     /**
+     * Constructor avec injection des repositories
+     */
+    public function __construct(
+        private ReservationRepository $reservationRepository,
+        private AvailabilityRepository $availabilityRepository,
+        private UserRepository $userRepository
+    ) {
+    }
+    /**
      * Récupère les dates qui ont au moins un créneau disponible
      *
      * @param int $daysAhead Nombre de jours à afficher (défaut: 30)
@@ -26,11 +37,9 @@ class ReservationService
         $startDate = Carbon::today();
         $endDate = Carbon::today()->addDays($daysAhead);
 
-        // Récupérer toutes les disponibilités futures et libres
-        $availabilities = Availability::where('is_booked', false)
-            ->whereBetween('date', [$startDate, $endDate])
-            ->orderBy('date')
-            ->get()
+        // Récupérer toutes les disponibilités futures et libres via le repository
+        $availabilities = $this->availabilityRepository
+            ->getAvailableBetweenDates($startDate, $endDate)
             ->groupBy(function ($item) {
                 return $item->date->format('Y-m-d');
             });
@@ -56,11 +65,8 @@ class ReservationService
      */
     public function getSlotsForDate(string $date)
     {
-        return Availability::where('date', $date)
-            ->where('is_booked', false)
-            ->where('date', '>=', Carbon::today())
-            ->orderBy('start_time')
-            ->get()
+        return $this->availabilityRepository
+            ->getAvailableForDate($date)
             ->map(function ($slot) {
                 return [
                     'id' => $slot->id,
@@ -97,25 +103,17 @@ class ReservationService
         // Nettoyer le numéro de téléphone
         $cleanPhone = $this->cleanPhoneNumber($phone);
 
-        // Chercher par téléphone
-        $user = User::where('phone', $cleanPhone)->first();
+        // Chercher par téléphone via le repository
+        $user = $this->userRepository->findByPhone($cleanPhone);
 
         if ($user) {
             // Mettre à jour les infos si elles ont changé
-            $user->update([
-                'full_name' => $fullName,
-                'email' => $email,
-            ]);
-
+            $this->userRepository->update($user, $fullName, $email);
             return $user;
         }
 
-        // Créer un nouveau user
-        return User::create([
-            'full_name' => $fullName,
-            'phone' => $cleanPhone,
-            'email' => $email,
-        ]);
+        // Créer un nouveau user via le repository
+        return $this->userRepository->create($fullName, $cleanPhone, $email);
     }
 
     /**
@@ -156,15 +154,7 @@ class ReservationService
      */
     public function isAvailabilityStillAvailable(int $availabilityId): bool
     {
-        $availability = Availability::find($availabilityId);
-
-        if (!$availability) {
-            return false;
-        }
-
-        // Vérifier que c'est libre et futur
-        return !$availability->is_booked &&
-               $availability->date >= Carbon::today();
+        return $this->availabilityRepository->isAvailableAndFuture($availabilityId);
     }
 
     /**
@@ -179,11 +169,8 @@ class ReservationService
     public function createReservation(int $availabilityId, int $userId, ?string $note = null): Reservation
     {
         $reservation = DB::transaction(function () use ($availabilityId, $userId, $note) {
-            // Lock pessimiste sur la ligne availability
-            $availability = Availability::where('id', $availabilityId)
-                ->where('is_booked', false)
-                ->lockForUpdate()
-                ->first();
+            // Lock pessimiste sur la ligne availability via le repository
+            $availability = $this->availabilityRepository->findForUpdate($availabilityId, true);
 
             // Vérifier disponibilité
             if (!$availability) {
@@ -195,16 +182,11 @@ class ReservationService
                 throw new \Exception('Impossible de réserver un créneau passé.');
             }
 
-            // Créer la réservation
-            $reservation = Reservation::create([
-                'user_id' => $userId,
-                'availability_id' => $availabilityId,
-                'status' => 'pending', // En attente de confirmation admin
-                'note' => $note,
-            ]);
+            // Créer la réservation via le repository
+            $reservation = $this->reservationRepository->create($availabilityId, $userId, $note);
 
-            // Marquer la disponibilité comme réservée
-            $availability->update(['is_booked' => true]);
+            // Marquer la disponibilité comme réservée via le repository
+            $this->availabilityRepository->markAsBooked($availability);
 
             return $reservation;
         });
@@ -235,15 +217,13 @@ class ReservationService
     {
         $cleanPhone = $this->cleanPhoneNumber($phone);
 
-        $user = User::where('phone', $cleanPhone)->first();
+        $user = $this->userRepository->findByPhone($cleanPhone);
 
         if (!$user) {
             return 0;
         }
 
-        return Reservation::where('user_id', $user->id)
-            ->whereDate('created_at', Carbon::today())
-            ->count();
+        return $this->reservationRepository->countTodayByUserId($user->id);
     }
 
     /**
@@ -254,8 +234,7 @@ class ReservationService
      */
     public function getReservationDetails(int $reservationId): ?Reservation
     {
-        return Reservation::with(['user', 'availability'])
-            ->find($reservationId);
+        return $this->reservationRepository->findWithRelations($reservationId);
     }
 
     /**
@@ -265,19 +244,9 @@ class ReservationService
      */
     public function getQuickStats(): array
     {
-        $totalAvailable = Availability::where('is_booked', false)
-            ->where('date', '>=', Carbon::today())
-            ->count();
-
-        $nextAvailable = Availability::where('is_booked', false)
-            ->where('date', '>=', Carbon::today())
-            ->orderBy('date')
-            ->orderBy('start_time')
-            ->first();
-
-        $todayReservations = Reservation::whereHas('availability', function ($query) {
-            $query->where('date', Carbon::today());
-        })->count();
+        $totalAvailable = $this->availabilityRepository->countAvailableFromToday();
+        $nextAvailable = $this->availabilityRepository->getNextAvailable();
+        $todayReservations = $this->reservationRepository->countTodayReservations();
 
         return [
             'available_slots' => $totalAvailable,
