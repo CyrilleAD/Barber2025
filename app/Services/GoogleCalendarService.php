@@ -181,8 +181,8 @@ class GoogleCalendarService
 
             // Set start and end times
             $availability = $reservation->availability;
-            $startDateTime = Carbon::parse($availability->date->format('Y-m-d') . ' ' . $availability->start_time);
-            $endDateTime = Carbon::parse($availability->date->format('Y-m-d') . ' ' . $availability->end_time);
+            $startDateTime = Carbon::parse($availability->date->format('Y-m-d') . ' ' . $availability->start_time, 'America/Toronto');
+            $endDateTime = Carbon::parse($availability->date->format('Y-m-d') . ' ' . $availability->end_time, 'America/Toronto');
 
             $start = new EventDateTime();
             $start->setDateTime($startDateTime->toRfc3339String());
