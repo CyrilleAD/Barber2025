@@ -31,6 +31,10 @@
                            class="border-transparent hover:border-gray-300 text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Dashboard
                         </a>
+                        <a href="{{ route('admin.calendar.index') }}"
+                           class="border-transparent hover:border-gray-300 text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Calendrier
+                        </a>
                         <a href="{{ route('admin.availabilities.index') }}"
                            class="border-transparent hover:border-gray-300 text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Disponibilités
