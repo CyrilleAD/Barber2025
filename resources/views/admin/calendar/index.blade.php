@@ -392,6 +392,7 @@
 <script>
 let calendar;
 let allEvents = [];
+let activeFilters = new Set(['pending', 'confirmed', 'cancelled']); // Tous actifs par défaut
 
 document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
@@ -416,7 +417,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(response => response.json())
                 .then(data => {
                     allEvents = data;
-                    successCallback(data);
+                    // Filtrer les événements selon les filtres actifs
+                    const filteredEvents = data.filter(event =>
+                        activeFilters.has(event.extendedProps.status)
+                    );
+                    successCallback(filteredEvents);
                 })
                 .catch(error => {
                     console.error('Error fetching events:', error);
@@ -450,6 +455,33 @@ document.addEventListener('DOMContentLoaded', function() {
     calendar.render();
 });
 
+function toggleStatusFilter(status) {
+    const legendItem = document.querySelector(`.legend-item[data-status="${status}"]`);
+
+    if (activeFilters.has(status)) {
+        activeFilters.delete(status);
+        legendItem.classList.remove('active');
+        legendItem.classList.add('inactive');
+    } else {
+        activeFilters.add(status);
+        legendItem.classList.remove('inactive');
+        legendItem.classList.add('active');
+    }
+
+    // Rafraîchir le calendrier avec les nouveaux filtres
+    calendar.refetchEvents();
+
+    // Si un jour est sélectionné, rafraîchir le panneau latéral
+    const selectedDay = document.querySelector('.fc-daygrid-day.selected-day');
+    if (selectedDay) {
+        const dateAttr = selectedDay.getAttribute('data-date');
+        if (dateAttr) {
+            const date = new Date(dateAttr + 'T12:00:00');
+            showDayEvents(date, selectedDay);
+        }
+    }
+}
+
 function showDayEvents(date, dayEl) {
     // Retirer la classe selected-day de tous les jours
     document.querySelectorAll('.fc-daygrid-day').forEach(el => {
@@ -464,7 +496,8 @@ function showDayEvents(date, dayEl) {
     const dateStr = date.toISOString().split('T')[0];
     const dayEvents = allEvents.filter(event => {
         const eventDate = new Date(event.start).toISOString().split('T')[0];
-        return eventDate === dateStr;
+        // Filtrer aussi par statut actif
+        return eventDate === dateStr && activeFilters.has(event.extendedProps.status);
     });
 
     // Trier par heure
