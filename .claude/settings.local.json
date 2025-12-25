@@ -3,7 +3,8 @@
     "allow": [
       "Bash(php artisan:*)",
       "Bash(composer require:*)",
-      "Bash(php test_notifications.php:*)"
+      "Bash(php test_notifications.php:*)",
+      "Bash(cat:*)"
     ]
   }
 }

@@ -35,6 +35,10 @@
                            class="border-transparent hover:border-gray-300 text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Disponibilités
                         </a>
+                        <a href="{{ route('admin.google-calendar.index') }}"
+                           class="border-transparent hover:border-gray-300 text-gray-300 hover:text-white inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Google Calendar
+                        </a>
                     </div>
                 </div>
 

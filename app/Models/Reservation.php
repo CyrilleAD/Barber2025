@@ -27,6 +27,7 @@ class Reservation extends Model
         'availability_id',
         'status',
         'note',
+        'google_event_id',
     ];
 
     /**

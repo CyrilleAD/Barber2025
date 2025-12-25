@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Services\NotificationService;
+use App\Services\GoogleCalendarService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -63,7 +64,7 @@ class ReservationController extends Controller
     /**
      * Confirmer une réservation
      */
-    public function confirm(Reservation $reservation, NotificationService $notificationService)
+    public function confirm(Reservation $reservation, NotificationService $notificationService, GoogleCalendarService $calendarService)
     {
         if ($reservation->status === 'confirmed') {
             return redirect()
@@ -78,6 +79,24 @@ class ReservationController extends Controller
         }
 
         $reservation->update(['status' => 'confirmed']);
+
+        // Créer l'événement Google Calendar
+        try {
+            $eventId = $calendarService->createEvent($reservation);
+            if ($eventId) {
+                $reservation->update(['google_event_id' => $eventId]);
+                Log::info('Google Calendar event created for reservation', [
+                    'reservation_id' => $reservation->id,
+                    'event_id' => $eventId,
+                ]);
+            }
+        } catch (\Exception $e) {
+            // Logger l'erreur mais ne pas bloquer la confirmation
+            Log::error('Erreur lors de la création de l\'événement Google Calendar', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         // Envoyer les notifications au client
         try {
@@ -98,7 +117,7 @@ class ReservationController extends Controller
     /**
      * Annuler une réservation
      */
-    public function cancel(Request $request, Reservation $reservation, NotificationService $notificationService)
+    public function cancel(Request $request, Reservation $reservation, NotificationService $notificationService, GoogleCalendarService $calendarService)
     {
         if ($reservation->status === 'cancelled') {
             return redirect()
@@ -109,8 +128,26 @@ class ReservationController extends Controller
         // Récupérer le message d'annulation
         $cancellationMessage = $request->input('cancellation_message', '');
 
+        // Supprimer l'événement Google Calendar si existant
+        if ($reservation->google_event_id) {
+            try {
+                $calendarService->deleteEvent($reservation->google_event_id);
+                Log::info('Google Calendar event deleted for cancelled reservation', [
+                    'reservation_id' => $reservation->id,
+                    'event_id' => $reservation->google_event_id,
+                ]);
+            } catch (\Exception $e) {
+                // Logger l'erreur mais ne pas bloquer l'annulation
+                Log::error('Erreur lors de la suppression de l\'événement Google Calendar', [
+                    'reservation_id' => $reservation->id,
+                    'event_id' => $reservation->google_event_id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         // Annuler la réservation
-        $reservation->update(['status' => 'cancelled']);
+        $reservation->update(['status' => 'cancelled', 'google_event_id' => null]);
 
         // Libérer le créneau
         $reservation->availability->update(['is_booked' => false]);
@@ -134,8 +171,25 @@ class ReservationController extends Controller
     /**
      * Supprimer une réservation
      */
-    public function destroy(Reservation $reservation)
+    public function destroy(Reservation $reservation, GoogleCalendarService $calendarService)
     {
+        // Supprimer l'événement Google Calendar si existant
+        if ($reservation->google_event_id) {
+            try {
+                $calendarService->deleteEvent($reservation->google_event_id);
+                Log::info('Google Calendar event deleted for deleted reservation', [
+                    'reservation_id' => $reservation->id,
+                    'event_id' => $reservation->google_event_id,
+                ]);
+            } catch (\Exception $e) {
+                Log::error('Erreur lors de la suppression de l\'événement Google Calendar', [
+                    'reservation_id' => $reservation->id,
+                    'event_id' => $reservation->google_event_id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
         // Libérer le créneau si la réservation n'était pas annulée
         if ($reservation->status !== 'cancelled') {
             $reservation->availability->update(['is_booked' => false]);

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\GoogleCalendarController;
 use Illuminate\Support\Facades\Route;
 
 // ========================================
@@ -54,6 +55,14 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('clients/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'show'])->name('clients.show');
     Route::delete('clients/{client}', [\App\Http\Controllers\Admin\ClientController::class, 'destroy'])->name('clients.destroy');
 
+    // Google Calendar management
+    Route::get('google-calendar', [GoogleCalendarController::class, 'index'])->name('google-calendar.index');
+    Route::get('google-calendar/connect', [GoogleCalendarController::class, 'connect'])->name('google-calendar.connect');
+    Route::post('google-calendar/disconnect', [GoogleCalendarController::class, 'disconnect'])->name('google-calendar.disconnect');
+
     // Logout
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
 });
+
+// Google OAuth callback (not in admin middleware because Google redirects here)
+Route::get('/google/callback', [GoogleCalendarController::class, 'callback'])->name('google.callback');
