@@ -24,7 +24,7 @@ class NotificationService
 
     /**
      * Envoie des notifications au barbier lors d'une nouvelle réservation
-     * Pour l'instant: EMAIL SEULEMENT (pas de SMS)
+     * Email + SMS avec lien vers la demande de réservation
      */
     public function notifyBarberNewBooking(Reservation $reservation): void
     {
@@ -46,16 +46,17 @@ class NotificationService
             ]);
         }
 
-        // SMS désactivé temporairement
-        // Pour réactiver, décommenter le code ci-dessous
-        /*
+        // Envoyer SMS au barbier
         try {
+            $adminUrl = route('admin.reservations.show', $reservation->id);
+
             $message = sprintf(
-                "Nouvelle réservation !\n\nClient: %s\nTél: %s\nDate: %s\nHeure: %s\n\nConfirmez sur votre tableau de bord.",
+                "Nouvelle réservation !\n\nClient: %s\nTél: %s\nDate: %s\nHeure: %s\n\nConfirmez ici:\n%s",
                 $reservation->user->full_name,
                 $reservation->user->phone,
                 $reservation->availability->date->locale('fr')->isoFormat('D MMM YYYY'),
-                substr($reservation->availability->start_time, 0, 5)
+                substr($reservation->availability->start_time, 0, 5),
+                $adminUrl
             );
 
             $this->smsService->send($this->barberPhone, $message);
@@ -70,12 +71,11 @@ class NotificationService
                 'error' => $e->getMessage(),
             ]);
         }
-        */
     }
 
     /**
      * Envoie des notifications au client lors de la confirmation de sa réservation
-     * Pour l'instant: EMAIL SEULEMENT (pas de SMS)
+     * Email + SMS avec les détails de la réservation confirmée
      */
     public function notifyClientBookingConfirmed(Reservation $reservation): void
     {
@@ -99,9 +99,7 @@ class NotificationService
             }
         }
 
-        // SMS désactivé temporairement
-        // Pour réactiver, décommenter le code ci-dessous
-        /*
+        // Envoyer SMS au client
         try {
             $message = sprintf(
                 "Votre rendez-vous est confirmé !\n\nDate: %s\nHeure: %s\n\nMerci de votre confiance.\nBarber2025",
@@ -121,7 +119,6 @@ class NotificationService
                 'error' => $e->getMessage(),
             ]);
         }
-        */
     }
 
     /**
