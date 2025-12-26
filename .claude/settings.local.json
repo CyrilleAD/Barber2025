@@ -5,7 +5,8 @@
       "Bash(composer require:*)",
       "Bash(php test_notifications.php:*)",
       "Bash(cat:*)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(npm run build:*)"
     ]
   }
 }
