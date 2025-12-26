@@ -18,8 +18,8 @@ class NotificationService
     public function __construct(SmsService $smsService)
     {
         $this->smsService = $smsService;
-        $this->barberEmail = 'jeanjj030@gmail.com';
-        $this->barberPhone = '+18199790498';
+        $this->barberEmail = config('barber.email');
+        $this->barberPhone = config('barber.phone');
     }
 
     /**

@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\DTOs\AvailableDateDTO;
+use App\DTOs\TimeSlotDTO;
+use App\Formatters\DateFormatter;
+use App\Helpers\PhoneHelper;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Repositories\AvailabilityRepository;
@@ -46,12 +50,7 @@ class ReservationService
 
         $dates = [];
         foreach ($availabilities as $date => $slots) {
-            $dates[] = [
-                'date' => $date,
-                'formatted_date' => Carbon::parse($date)->locale('fr')->isoFormat('D MMMM YYYY'),
-                'day_name' => Carbon::parse($date)->locale('fr')->isoFormat('dddd'),
-                'available_slots' => $slots->count(),
-            ];
+            $dates[] = AvailableDateDTO::fromDateAndSlots($date, $slots)->toArray();
         }
 
         return $dates;
@@ -67,27 +66,8 @@ class ReservationService
     {
         return $this->availabilityRepository
             ->getAvailableForDate($date)
-            ->map(function ($slot) {
-                return [
-                    'id' => $slot->id,
-                    'start_time' => substr($slot->start_time, 0, 5),
-                    'end_time' => substr($slot->end_time, 0, 5),
-                    'period' => $this->determinePeriod($slot->start_time),
-                ];
-            })
+            ->map(fn($slot) => TimeSlotDTO::fromAvailability($slot)->toArray())
             ->groupBy('period');
-    }
-
-    /**
-     * Détermine la période (matin/après-midi) pour un créneau
-     *
-     * @param string $time
-     * @return string
-     */
-    private function determinePeriod(string $time): string
-    {
-        $hour = (int) substr($time, 0, 2);
-        return $hour < 12 ? 'morning' : 'afternoon';
     }
 
     /**
@@ -100,8 +80,8 @@ class ReservationService
      */
     public function findOrCreateUser(string $fullName, string $phone, ?string $email = null): User
     {
-        // Nettoyer le numéro de téléphone
-        $cleanPhone = $this->cleanPhoneNumber($phone);
+        // Nettoyer le numéro de téléphone via le helper
+        $cleanPhone = PhoneHelper::clean($phone);
 
         // Chercher par téléphone via le repository
         $user = $this->userRepository->findByPhone($cleanPhone);
@@ -114,36 +94,6 @@ class ReservationService
 
         // Créer un nouveau user via le repository
         return $this->userRepository->create($fullName, $cleanPhone, $email);
-    }
-
-    /**
-     * Nettoie un numéro de téléphone et ajoute le code pays pour le Canada (+1)
-     *
-     * @param string $phone
-     * @return string
-     */
-    private function cleanPhoneNumber(string $phone): string
-    {
-        // Enlever tous les caractères sauf chiffres et +
-        $cleaned = preg_replace('/[^0-9+]/', '', $phone);
-
-        // Si le numéro commence déjà par +, le retourner tel quel
-        if (substr($cleaned, 0, 1) === '+') {
-            return $cleaned;
-        }
-
-        // Si le numéro commence par 1 et a 11 chiffres, ajouter +
-        if (substr($cleaned, 0, 1) === '1' && strlen($cleaned) === 11) {
-            return '+' . $cleaned;
-        }
-
-        // Si le numéro a 10 chiffres (format Québec/Canada sans code pays), ajouter +1
-        if (strlen($cleaned) === 10) {
-            return '+1' . $cleaned;
-        }
-
-        // Sinon, retourner tel quel
-        return $cleaned;
     }
 
     /**
@@ -215,7 +165,7 @@ class ReservationService
      */
     public function countReservationsTodayByPhone(string $phone): int
     {
-        $cleanPhone = $this->cleanPhoneNumber($phone);
+        $cleanPhone = PhoneHelper::clean($phone);
 
         $user = $this->userRepository->findByPhone($cleanPhone);
 
@@ -251,7 +201,7 @@ class ReservationService
         return [
             'available_slots' => $totalAvailable,
             'next_available_date' => $nextAvailable ?
-                $nextAvailable->date->locale('fr')->isoFormat('D MMMM YYYY') :
+                DateFormatter::toShortFrench($nextAvailable->date) :
                 'Aucune',
             'today_reservations' => $todayReservations,
         ];
